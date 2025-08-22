@@ -1,6 +1,7 @@
 import { v } from "convex/values";
+import type { Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
-import { pollQuestionReliesOn, pollQuestionType } from "./schema";
+import { pollQuestionType } from "./schema";
 import { getCurrentUser } from "./users";
 
 export const create = mutation({
@@ -14,7 +15,12 @@ export const create = mutation({
         type: pollQuestionType,
         question: v.string(),
         options: v.optional(v.array(v.string())),
-        reliesOn: pollQuestionReliesOn,
+        reliesOn: v.optional(
+          v.object({
+            questionIndex: v.number(),
+            condition: v.string(),
+          }),
+        ),
       }),
     ),
   },
@@ -30,18 +36,31 @@ export const create = mutation({
       createdBy: user._id,
     });
 
-    await Promise.all(
-      args.questions.map((question, index) =>
-        ctx.db.insert("pollQuestion", {
-          pollId: poll,
-          order: index,
-          type: question.type,
-          question: question.question,
-          options: question.options ?? [],
-          reliesOn: question.reliesOn,
-        }),
-      ),
-    );
+    const remainingQuestions = args.questions;
+
+    const questionIds: Id<"pollQuestion">[] = [];
+
+    while (remainingQuestions.length > 0) {
+      const question = remainingQuestions.shift();
+      if (!question) break;
+
+      const dependsOnQuestion = question.reliesOn?.questionIndex ? questionIds[question.reliesOn.questionIndex] : null;
+
+      const questionId = await ctx.db.insert("pollQuestion", {
+        pollId: poll,
+        order: questionIds.length,
+        type: question.type,
+        question: question.question,
+        options: question.options ?? [],
+        reliesOn: dependsOnQuestion
+          ? {
+              questionId: dependsOnQuestion,
+              condition: question.reliesOn?.condition ?? "",
+            }
+          : undefined,
+      });
+      questionIds.push(questionId);
+    }
 
     return poll;
   },

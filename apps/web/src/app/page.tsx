@@ -1,46 +1,41 @@
 "use client";
-import { useQuery } from "convex/react";
-import { api } from "@smart-polling/backend/convex/_generated/api";
-
-const TITLE_TEXT = `
- ██████╗ ███████╗████████╗████████╗███████╗██████╗
- ██╔══██╗██╔════╝╚══██╔══╝╚══██╔══╝██╔════╝██╔══██╗
- ██████╔╝█████╗     ██║      ██║   █████╗  ██████╔╝
- ██╔══██╗██╔══╝     ██║      ██║   ██╔══╝  ██╔══██╗
- ██████╔╝███████╗   ██║      ██║   ███████╗██║  ██║
- ╚═════╝ ╚══════╝   ╚═╝      ╚═╝   ╚══════╝╚═╝  ╚═╝
-
- ████████╗    ███████╗████████╗ █████╗  ██████╗██╗  ██╗
- ╚══██╔══╝    ██╔════╝╚══██╔══╝██╔══██╗██╔════╝██║ ██╔╝
-    ██║       ███████╗   ██║   ███████║██║     █████╔╝
-    ██║       ╚════██║   ██║   ██╔══██║██║     ██╔═██╗
-    ██║       ███████║   ██║   ██║  ██║╚██████╗██║  ██╗
-    ╚═╝       ╚══════╝   ╚═╝   ╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝
- `;
+import { useRouter } from "next/navigation";
+import { useId, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 export default function Home() {
-	const healthCheck = useQuery(api.healthCheck.get);
+  const router = useRouter();
+  const [joinId, setJoinId] = useState("");
+  const joinInputId = useId();
 
-	return (
-		<div className="container mx-auto max-w-3xl px-4 py-2">
-			<pre className="overflow-x-auto font-mono text-sm">{TITLE_TEXT}</pre>
-			<div className="grid gap-6">
-				<section className="rounded-lg border p-4">
-					<h2 className="mb-2 font-medium">API Status</h2>
-					<div className="flex items-center gap-2">
-						<div
-							className={`h-2 w-2 rounded-full ${healthCheck === "OK" ? "bg-green-500" : healthCheck === undefined ? "bg-orange-400" : "bg-red-500"}`}
-						/>
-						<span className="text-sm text-muted-foreground">
-							{healthCheck === undefined
-								? "Checking..."
-								: healthCheck === "OK"
-									? "Connected"
-									: "Error"}
-						</span>
-					</div>
-				</section>
-			</div>
-		</div>
-	);
+  return (
+    <div className="container mx-auto max-w-3xl px-4 py-2">
+      <div className="grid gap-6">
+        <section className="rounded-lg border p-4">
+          <h2 className="mb-2 font-medium">Participate in a poll</h2>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <label htmlFor={joinInputId} className="text-muted-foreground text-sm">
+              Enter poll ID
+            </label>
+            <Input
+              id={joinInputId}
+              placeholder="e.g. 1a2b3c4d5e"
+              value={joinId}
+              onChange={(e) => setJoinId(e.target.value)}
+              className="w-full sm:w-64"
+            />
+            <Button
+              onClick={() => {
+                if (!joinId.trim()) return;
+                router.push(`/polls/${joinId.trim()}`);
+              }}
+            >
+              Join
+            </Button>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
 }
