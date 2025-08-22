@@ -2,29 +2,40 @@ import { authTables } from "@convex-dev/auth/server";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+export const pollQuestionType = v.union(v.literal("single-choice"), v.literal("multiple-choice"), v.literal("text"));
+
+export const pollQuestionReliesOn = v.optional(
+  v.object({
+    questionId: v.id("pollQuestion"),
+    condition: v.string(),
+  }),
+);
+
 export default defineSchema({
-	...authTables,
-	poll: defineTable({
-		title: v.string(),
-		description: v.string(),
-		createdBy: v.id("users"),
-	}),
-	pollQuestion: defineTable({
-		pollId: v.id("poll"),
-		type: v.union(
-			v.literal("single-choice"),
-			v.literal("multiple-choice"),
-			v.literal("text"),
-		),
-		question: v.string(),
-		options: v.array(v.string()),
-		reliesOn: v.object({
-			questionId: v.id("pollQuestion"),
-			condition: v.string(),
-		}),
-	}),
-	pollResponse: defineTable({
-		pollQuestionId: v.id("pollQuestion"),
-		response: v.string(),
-	}),
+  ...authTables,
+  poll: defineTable({
+    title: v.string(),
+    description: v.string(),
+    createdBy: v.id("users"),
+    startDate: v.optional(v.number()),
+    endDate: v.optional(v.number()),
+  }),
+  pollQuestion: defineTable({
+    pollId: v.id("poll"),
+    order: v.number(),
+    type: pollQuestionType,
+    question: v.string(),
+    options: v.array(v.string()),
+    reliesOn: pollQuestionReliesOn,
+  }).index("by_poll_id", ["pollId"]),
+  pollResponse: defineTable({
+    pollId: v.id("poll"),
+    userId: v.id("users"),
+    pollQuestionId: v.id("pollQuestion"),
+    response: v.string(),
+    submitted: v.optional(v.boolean()),
+  })
+    .index("by_poll_id_and_user_id", ["pollId", "userId"])
+    .index("by_poll_question_id", ["pollQuestionId"])
+    .index("by_poll_id_and_submitted", ["pollId", "submitted"]),
 });
