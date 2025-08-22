@@ -3,28 +3,26 @@ import { api } from "@smart-polling/backend/convex/_generated/api";
 import type { Id } from "@smart-polling/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 
-const MULTI_DELIM = "||";
+type LocalAnswerMap = Record<string, string | string[]>; // key: pollQuestionId, value: response string
 
-type LocalAnswerMap = Record<string, string>; // key: pollQuestionId, value: response string
+type params = {
+  id: Id<"poll">;
+};
 
-export default function ParticipatePage({ params }: { params: { id: string } }) {
-  const pollId = params.id as Id<"poll">;
+export default function ParticipatePage() {
+  const pollId = useParams<params>().id;
   const poll = useQuery(api.polls.get, pollId ? { pollId } : "skip");
-  const respondToQuestion = useMutation(api.polls.respondToQuestion);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const submitResponse = useMutation(api.polls.submitResponse);
 
   const [answers, setAnswers] = useState<LocalAnswerMap>({});
-
-  useEffect(() => {
-    // Reset local answers when poll changes
-    setAnswers({});
-  }, [poll?._id]);
 
   const isQuestionVisible = (questionIndex: number): boolean => {
     if (!poll) return false;
@@ -35,39 +33,45 @@ export default function ParticipatePage({ params }: { params: { id: string } }) 
     const dependsQ = poll.questions[dependsIndex];
     const dependsAns = answers[dependsQ._id];
     if (!dependsAns) return false;
+    if (!isQuestionVisible(dependsIndex)) return false;
     const [op, raw] = (q.reliesOn.condition || "").split(":");
     const value = (raw ?? "").trim();
     if (!op || !value) return true;
-    if (op === "equals") return dependsAns === value;
-    if (op === "contains") return dependsAns.includes(value);
+    if (op === "equals") return typeof dependsAns === "string" ? dependsAns === value : dependsAns.includes(value);
+    if (op === "contains" && typeof dependsAns === "string")
+      return dependsAns.toLowerCase().includes(value.toLowerCase());
     return true;
   };
 
   const handleSingleChange = async (pollQuestionId: Id<"pollQuestion">, value: string) => {
     setAnswers((prev) => ({ ...prev, [pollQuestionId]: value }));
-    await respondToQuestion({ pollId, pollQuestionId, response: value });
   };
 
   const handleMultiToggle = async (pollQuestionId: Id<"pollQuestion">, option: string, checked: boolean) => {
-    setAnswers((prev) => {
-      const existing = prev[pollQuestionId] ? prev[pollQuestionId].split(MULTI_DELIM) : [];
-      const nextArr = checked ? Array.from(new Set([...existing, option])) : existing.filter((o) => o !== option);
-      const next = nextArr.join(MULTI_DELIM);
-      void respondToQuestion({ pollId, pollQuestionId, response: next });
-      return { ...prev, [pollQuestionId]: next };
-    });
+    setAnswers((prev) => ({
+      ...prev,
+      [pollQuestionId]: checked
+        ? [...(prev[pollQuestionId] ?? []), option]
+        : (prev[pollQuestionId] as string[]).filter((o) => o !== option),
+    }));
   };
 
   const handleTextChange = async (pollQuestionId: Id<"pollQuestion">, value: string) => {
     setAnswers((prev) => ({ ...prev, [pollQuestionId]: value }));
-    await respondToQuestion({ pollId, pollQuestionId, response: value });
   };
 
   const handleSubmitAll = async () => {
     if (!poll || poll.questions.length === 0) return;
-    const lastQ = poll.questions[poll.questions.length - 1];
-    const lastAns = answers[lastQ._id] ?? "";
-    await submitResponse({ pollId, pollQuestionId: lastQ._id, response: lastAns });
+
+    setIsSubmitting(true);
+    await submitResponse({
+      pollId,
+      responses: Object.entries(answers).map(([pollQuestionId, response]) => ({
+        pollQuestionId: pollQuestionId as Id<"pollQuestion">,
+        response,
+      })),
+    });
+    setIsSubmitting(false);
   };
 
   if (poll === undefined) {
@@ -126,7 +130,7 @@ export default function ParticipatePage({ params }: { params: { id: string } }) 
               {q.type === "multiple-choice" && (
                 <div className="grid gap-2">
                   {q.options.map((opt) => {
-                    const current = answers[q._id]?.split(MULTI_DELIM) ?? [];
+                    const current = answers[q._id] ?? [];
                     const checked = current.includes(opt);
                     return (
                       <label key={`${q._id}-${opt}`} className="flex items-center gap-2" htmlFor={`${q._id}-${opt}`}>
@@ -158,7 +162,9 @@ export default function ParticipatePage({ params }: { params: { id: string } }) 
       </div>
 
       <div className="mt-6 flex items-center gap-3">
-        <Button onClick={handleSubmitAll}>Submit responses</Button>
+        <Button onClick={handleSubmitAll} disabled={isSubmitting}>
+          {isSubmitting ? "Submitting..." : "Submit responses"}
+        </Button>
         <Link className="text-sm underline" href={`/polls/${pollId}/results`}>
           View results
         </Link>

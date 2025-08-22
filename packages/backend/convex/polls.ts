@@ -1,3 +1,4 @@
+import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
@@ -8,6 +9,8 @@ export const create = mutation({
   args: {
     title: v.string(),
     description: v.string(),
+    visibility: v.union(v.literal("public"), v.literal("private")),
+    isAnonymousAllowed: v.boolean(),
     startDate: v.optional(v.number()),
     endDate: v.optional(v.number()),
     questions: v.array(
@@ -33,6 +36,8 @@ export const create = mutation({
     const poll = await ctx.db.insert("poll", {
       title: args.title,
       description: args.description,
+      visibility: args.visibility,
+      isAnonymousAllowed: args.isAnonymousAllowed,
       createdBy: user._id,
     });
 
@@ -100,15 +105,19 @@ export const respondToQuestion = mutation({
     if (poll.startDate && poll.startDate > Date.now()) throw new Error("Poll has not started yet");
     if (poll.endDate && poll.endDate < Date.now()) throw new Error("Poll has ended");
 
-    await ctx.db.insert("pollResponse", { ...args, userId: user._id, submitted: false });
+    await ctx.db.insert("pollResponse", { ...args, userId: user._id });
   },
 });
 
 export const submitResponse = mutation({
   args: {
     pollId: v.id("poll"),
-    pollQuestionId: v.id("pollQuestion"),
-    response: v.string(),
+    responses: v.array(
+      v.object({
+        pollQuestionId: v.id("pollQuestion"),
+        response: v.union(v.array(v.string()), v.string()),
+      }),
+    ),
   },
   handler: async (ctx, args) => {
     const user = await getCurrentUser(ctx);
@@ -120,12 +129,15 @@ export const submitResponse = mutation({
     if (poll.startDate && poll.startDate > Date.now()) throw new Error("Poll has not started yet");
     if (poll.endDate && poll.endDate < Date.now()) throw new Error("Poll has ended");
 
-    const responses = await ctx.db
-      .query("pollResponse")
-      .withIndex("by_poll_id_and_user_id", (q) => q.eq("pollId", args.pollId).eq("userId", user._id))
-      .collect();
-
-    await Promise.all(responses.map((response) => ctx.db.patch(response._id, { submitted: true })));
+    await Promise.all(
+      args.responses.map((response) =>
+        ctx.db.insert("pollResponse", {
+          ...response,
+          userId: user._id,
+          pollId: args.pollId,
+        }),
+      ),
+    );
   },
 });
 
@@ -136,8 +148,19 @@ export const getResponses = query({
   handler: async (ctx, args) => {
     const responses = await ctx.db
       .query("pollResponse")
-      .withIndex("by_poll_id_and_submitted", (q) => q.eq("pollId", args.pollId).eq("submitted", true))
+      .withIndex("by_poll_id_and_user_id", (q) => q.eq("pollId", args.pollId))
       .collect();
     return responses;
+  },
+});
+
+export const getPublicPolls = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, args) => {
+    const polls = await ctx.db
+      .query("poll")
+      .withIndex("by_visibility", (q) => q.eq("visibility", "public"))
+      .paginate(args.paginationOpts);
+    return polls;
   },
 });

@@ -1,31 +1,29 @@
 "use client";
+
 import { api } from "@smart-polling/backend/convex/_generated/api";
 import type { Id } from "@smart-polling/backend/convex/_generated/dataModel";
 import { useQuery } from "convex/react";
+import { useParams } from "next/navigation";
 import { Card } from "@/components/ui/card";
 
-const MULTI_DELIM = "||";
-
-type Response = {
-  _id: string;
-  pollId: Id<"poll">;
-  pollQuestionId: Id<"pollQuestion">;
-  response: string;
+type params = {
+  id: Id<"poll">;
 };
 
-export default function ResultsPage({ params }: { params: { id: string } }) {
-  const pollId = params.id as Id<"poll">;
+export default function ResultsPage() {
+  const pollId = useParams<params>().id;
+  const currentUser = useQuery(api.users.current);
   const poll = useQuery(api.polls.get, pollId ? { pollId } : "skip");
-  const responses = useQuery(api.polls.getResponses, pollId ? { pollId } : "skip") as Response[] | undefined;
+  const responses = useQuery(api.polls.getResponses, pollId ? { pollId } : "skip");
 
-  if (poll === undefined || responses === undefined) {
+  if (poll === undefined || responses === undefined || currentUser === undefined) {
     return (
       <div className="container mx-auto max-w-3xl px-4 py-6">
         <p>Loading…</p>
       </div>
     );
   }
-  if (!poll) {
+  if (!poll || !currentUser || currentUser._id !== poll.createdBy) {
     return (
       <div className="container mx-auto max-w-3xl px-4 py-6">
         <p className="text-red-600">Poll not found.</p>
@@ -36,7 +34,7 @@ export default function ResultsPage({ params }: { params: { id: string } }) {
   const responsesByQuestion = new Map<string, string[]>();
   for (const r of responses) {
     const list = responsesByQuestion.get(r.pollQuestionId) ?? [];
-    list.push(r.response);
+    list.push(r.response as string);
     responsesByQuestion.set(r.pollQuestionId, list);
   }
 
@@ -71,7 +69,7 @@ export default function ResultsPage({ params }: { params: { id: string } }) {
           for (const opt of q.options) counts.set(opt, 0);
           for (const r of all) {
             if (q.type === "multiple-choice") {
-              const parts = r ? r.split(MULTI_DELIM) : [];
+              const parts = r ? (Array.isArray(r) ? r : [r]) : [];
               for (const p of parts) counts.set(p, (counts.get(p) ?? 0) + 1);
             } else {
               counts.set(r, (counts.get(r) ?? 0) + 1);

@@ -16,10 +16,14 @@ export default defineSchema({
   poll: defineTable({
     title: v.string(),
     description: v.string(),
+    visibility: v.union(v.literal("public"), v.literal("private")),
+    isAnonymousAllowed: v.boolean(),
     createdBy: v.id("users"),
     startDate: v.optional(v.number()),
     endDate: v.optional(v.number()),
-  }),
+  })
+    .index("by_visibility", ["visibility"])
+    .index("by_user", ["createdBy"]),
   pollQuestion: defineTable({
     pollId: v.id("poll"),
     order: v.number(),
@@ -32,10 +36,8 @@ export default defineSchema({
     pollId: v.id("poll"),
     userId: v.id("users"),
     pollQuestionId: v.id("pollQuestion"),
-    response: v.string(),
-    submitted: v.optional(v.boolean()),
+    response: v.union(v.array(v.string()), v.string()),
   })
     .index("by_poll_id_and_user_id", ["pollId", "userId"])
-    .index("by_poll_question_id", ["pollQuestionId"])
-    .index("by_poll_id_and_submitted", ["pollId", "submitted"]),
+    .index("by_poll_question_id", ["pollQuestionId"]),
 });
