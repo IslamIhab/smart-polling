@@ -1,5 +1,6 @@
 "use client";
 
+import { ConvexAuthNextjsProvider } from "@convex-dev/auth/nextjs";
 import { ConvexProvider, ConvexReactClient } from "convex/react";
 import { ThemeProvider } from "./theme-provider";
 import { Toaster } from "./ui/sonner";
@@ -14,7 +15,9 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 			enableSystem
 			disableTransitionOnChange
 		>
-			<ConvexProvider client={convex}>{children}</ConvexProvider>
+			<ConvexAuthNextjsProvider client={convex}>
+				<ConvexProvider client={convex}>{children}</ConvexProvider>
+			</ConvexAuthNextjsProvider>
 			<Toaster richColors />
 		</ThemeProvider>
 	);
