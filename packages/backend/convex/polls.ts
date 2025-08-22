@@ -89,26 +89,6 @@ export const get = query({
   },
 });
 
-export const respondToQuestion = mutation({
-  args: {
-    pollId: v.id("poll"),
-    pollQuestionId: v.id("pollQuestion"),
-    response: v.string(),
-  },
-  handler: async (ctx, args) => {
-    const user = await getCurrentUser(ctx);
-
-    if (!user) throw new Error("User not found");
-
-    const poll = await ctx.db.get(args.pollId);
-    if (!poll) throw new Error("Poll not found");
-    if (poll.startDate && poll.startDate > Date.now()) throw new Error("Poll has not started yet");
-    if (poll.endDate && poll.endDate < Date.now()) throw new Error("Poll has ended");
-
-    await ctx.db.insert("pollResponse", { ...args, userId: user._id });
-  },
-});
-
 export const submitResponse = mutation({
   args: {
     pollId: v.id("poll"),
@@ -160,6 +140,20 @@ export const getPublicPolls = query({
     const polls = await ctx.db
       .query("poll")
       .withIndex("by_visibility", (q) => q.eq("visibility", "public"))
+      .paginate(args.paginationOpts);
+    return polls;
+  },
+});
+
+export const getMyPolls = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, args) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) return { page: [], isDone: true, continueCursor: "", status: "Complete", results: [] };
+
+    const polls = await ctx.db
+      .query("poll")
+      .withIndex("by_user", (q) => q.eq("createdBy", user._id))
       .paginate(args.paginationOpts);
     return polls;
   },

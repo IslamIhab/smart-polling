@@ -15,6 +15,7 @@ export default function Header() {
     { to: "/", label: "Smart Polling" },
     { to: "/polls/create", label: "Create" },
     { to: "/explore", label: "Explore" },
+    { to: "/my-polls", label: "My Polls" },
   ];
 
   return (
