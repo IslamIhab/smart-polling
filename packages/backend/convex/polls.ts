@@ -39,6 +39,8 @@ export const create = mutation({
       visibility: args.visibility,
       isAnonymousAllowed: args.isAnonymousAllowed,
       createdBy: user._id,
+      startDate: args.startDate,
+      endDate: args.endDate,
     });
 
     const remainingQuestions = args.questions;
@@ -85,7 +87,7 @@ export const get = query({
       .withIndex("by_poll_id", (q) => q.eq("pollId", args.pollId))
       .collect();
 
-    return { ...poll, questions };
+    return { ...poll, questions, serverNow: Date.now() };
   },
 });
 

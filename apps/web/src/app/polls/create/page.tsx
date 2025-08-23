@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -26,6 +28,12 @@ export default function CreatePollPage() {
   const [title, setTitle] = useState("Demo Poll");
   const [description, setDescription] = useState("Autofilled for testing");
   const [dismissAnonWarning, setDismissAnonWarning] = useState(false);
+  const [visibility, setVisibility] = useState<"public" | "private">("public");
+  const [allowAnonymous, setAllowAnonymous] = useState(true);
+  const [scheduleStart, setScheduleStart] = useState(false);
+  const [startDate, setStartDate] = useState<Date | undefined>();
+  const [setExpiration, setSetExpiration] = useState(false);
+  const [endDate, setEndDate] = useState<Date | undefined>();
   const [questions, setQuestions] = useState<QuestionDraft[]>([
     {
       type: "single-choice",
@@ -69,6 +77,7 @@ export default function CreatePollPage() {
   ]);
   const titleId = useId();
   const descriptionId = useId();
+  const settingsId = useId();
 
   useEffect(() => {
     if (currentUser === null) signIn("anonymous");
@@ -138,12 +147,16 @@ export default function CreatePollPage() {
         options: q.type === "text" ? [] : (q.options ?? []).filter((s) => s.trim()),
       };
     });
+    const startDateMs = scheduleStart && startDate ? startDate.getTime() : undefined;
+    const endDateMs = setExpiration && endDate ? endDate.getTime() : undefined;
     const poll = await createPoll({
       title,
       description,
       questions: sanitized,
-      visibility: "public",
-      isAnonymousAllowed: true,
+      visibility,
+      isAnonymousAllowed: allowAnonymous,
+      startDate: startDateMs,
+      endDate: endDateMs,
     });
     router.push(`/polls/${poll}`);
   }
@@ -170,6 +183,83 @@ export default function CreatePollPage() {
           <div className="grid gap-2">
             <Label htmlFor={descriptionId}>Description</Label>
             <Input id={descriptionId} value={description} onChange={(e) => setDescription(e.target.value)} />
+          </div>
+          <div className="grid gap-4 pt-2">
+            <div className="grid gap-2">
+              <Label htmlFor={`${settingsId}-visibility`}>Visibility</Label>
+              <Select value={visibility} onValueChange={(val) => setVisibility(val as "public" | "private")}>
+                <SelectTrigger id={`${settingsId}-visibility`} className="w-full sm:w-48">
+                  <SelectValue placeholder="Select visibility" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="public">Public</SelectItem>
+                  <SelectItem value="private">Private</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-muted-foreground text-xs">
+                Public polls are discoverable on Explore. Private polls are only accessible via link.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id={`${settingsId}-anon`}
+                checked={allowAnonymous}
+                onCheckedChange={(checked) => setAllowAnonymous(Boolean(checked))}
+              />
+              <Label htmlFor={`${settingsId}-anon`} className="leading-none">
+                Allow anonymous responses
+              </Label>
+            </div>
+
+            <div className="grid gap-3">
+              <Label>Scheduling</Label>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id={`${settingsId}-schedule-start`}
+                    checked={scheduleStart}
+                    onCheckedChange={(checked) => setScheduleStart(Boolean(checked))}
+                  />
+                  <Label htmlFor={`${settingsId}-schedule-start`} className="leading-none">
+                    Schedule start
+                  </Label>
+                </div>
+                {scheduleStart && (
+                  <DateTimePicker
+                    className="sm:w-64"
+                    value={startDate}
+                    onChange={(d) => setStartDate(d)}
+                    placeholder="Start date/time"
+                  />
+                )}
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id={`${settingsId}-expiration`}
+                    checked={setExpiration}
+                    onCheckedChange={(checked) => setSetExpiration(Boolean(checked))}
+                  />
+                  <Label htmlFor={`${settingsId}-expiration`} className="leading-none">
+                    Set expiration
+                  </Label>
+                </div>
+                {setExpiration && (
+                  <div className="flex flex-col gap-1">
+                    <DateTimePicker
+                      className="sm:w-64"
+                      value={endDate}
+                      onChange={(d) => setEndDate(d)}
+                      placeholder="End date/time"
+                    />
+                    {scheduleStart && startDate && endDate && endDate.getTime() <= startDate.getTime() ? (
+                      <span className="text-destructive text-xs">End must be after start.</span>
+                    ) : null}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </Card>
 

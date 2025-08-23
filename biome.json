@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.1.4/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.2.0/schema.json",
   "vcs": { "enabled": false, "clientKind": "git", "useIgnoreFile": false },
   "files": {
     "ignoreUnknown": false,
@@ -29,6 +29,7 @@
       "recommended": true,
       "correctness": {
         "useExhaustiveDependencies": "info",
+        "noNestedComponentDefinitions": "off",
         "noUnusedImports": {
           "level": "warn",
           "fix": "safe"
@@ -62,7 +63,8 @@
         "noNonNullAssertion": "off"
       },
       "suspicious": {
-        "noArrayIndexKey": "off"
+        "noArrayIndexKey": "off",
+        "noUnknownAtRules": "off"
       }
     }
   },

@@ -96,7 +96,7 @@ export default function ParticipatePage() {
     );
   }
 
-  if (poll.isAnonymousAllowed && (currentUser === null || currentUser?.isAnonymous)) {
+  if (!poll.isAnonymousAllowed && (currentUser === null || currentUser?.isAnonymous)) {
     return (
       <div className="container mx-auto max-w-3xl px-4 py-6">
         <p>You must be signed in to participate in this poll.</p>
@@ -105,12 +105,34 @@ export default function ParticipatePage() {
     );
   }
 
+  const now = poll.serverNow ?? Date.now();
+  const notStarted = typeof poll.startDate === "number" && poll.startDate > now;
+  const ended = typeof poll.endDate === "number" && poll.endDate < now;
+  const isClosed = notStarted || ended;
+
   return (
     <div className="container mx-auto max-w-3xl px-4 py-6">
       <div className="mb-6">
         <h1 className="font-semibold text-2xl">{poll.title}</h1>
         <p className="text-muted-foreground">{poll.description}</p>
       </div>
+
+      {isClosed && (
+        <div className="mb-4 rounded-md border border-yellow-300 bg-yellow-50 p-3 text-yellow-900 dark:border-yellow-700 dark:bg-yellow-950 dark:text-yellow-200">
+          {notStarted ? (
+            <p className="text-sm">
+              This poll has not started yet
+              {typeof poll.startDate === "number" ? ` (starts ${new Date(poll.startDate).toLocaleString()})` : "."}
+            </p>
+          ) : null}
+          {ended ? (
+            <p className="text-sm">
+              This poll has ended
+              {typeof poll.endDate === "number" ? ` (ended ${new Date(poll.endDate).toLocaleString()})` : "."}
+            </p>
+          ) : null}
+        </div>
+      )}
 
       <div className="grid gap-4">
         {poll.questions.map((q, qi) => {
@@ -136,6 +158,7 @@ export default function ParticipatePage() {
                         className="size-4"
                         checked={answers[q._id] === opt}
                         onChange={() => handleSingleChange(q._id, opt)}
+                        disabled={isClosed}
                       />
                       <span>{opt}</span>
                     </label>
@@ -154,6 +177,7 @@ export default function ParticipatePage() {
                           checked={checked}
                           onCheckedChange={(v) => handleMultiToggle(q._id, opt, Boolean(v))}
                           id={`${q._id}-${opt}`}
+                          disabled={isClosed}
                         />
                         <span>{opt}</span>
                       </label>
@@ -169,6 +193,7 @@ export default function ParticipatePage() {
                     value={answers[q._id] ?? ""}
                     onChange={(e) => handleTextChange(q._id, e.target.value)}
                     placeholder="Type your answer"
+                    disabled={isClosed}
                   />
                 </div>
               )}
@@ -178,7 +203,7 @@ export default function ParticipatePage() {
       </div>
 
       <div className="mt-6 flex items-center gap-3">
-        <Button onClick={handleSubmitAll} disabled={isSubmitting}>
+        <Button onClick={handleSubmitAll} disabled={isSubmitting || isClosed}>
           {isSubmitting ? "Submitting..." : "Submit responses"}
         </Button>
         {!(currentUser === null || currentUser?._id !== poll.createdBy) && (

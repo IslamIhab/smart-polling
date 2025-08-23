@@ -1,20 +1,20 @@
 {
-	"name": "@smart-polling/backend",
-	"version": "1.0.0",
-	"scripts": {
-		"dev": "convex dev",
-		"dev:setup": "convex dev --configure --until-success"
-	},
-	"author": "",
-	"license": "ISC",
-	"description": "",
-	"devDependencies": {
-		"@types/node": "^24.3.0",
-		"typescript": "^5.9.2"
-	},
-	"dependencies": {
-		"@auth/core": "0.37.0",
-		"@convex-dev/auth": "^0.0.88",
-		"convex": "^1.25.4"
-	}
+  "name": "@smart-polling/backend",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "convex dev",
+    "dev:setup": "convex dev --configure --until-success"
+  },
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "devDependencies": {
+    "@types/node": "^24.3.0",
+    "typescript": "^5.9.2"
+  },
+  "dependencies": {
+    "@auth/core": "0.37.0",
+    "@convex-dev/auth": "^0.0.88",
+    "convex": "^1.25.4"
+  }
 }
