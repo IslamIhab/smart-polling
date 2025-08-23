@@ -1,4 +1,5 @@
 "use client";
+
 import { useAuthActions } from "@convex-dev/auth/react";
 import { api } from "@smart-polling/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
@@ -11,6 +12,7 @@ export default function Header() {
   const { signOut } = useAuthActions();
   const router = useRouter();
   const currentUser = useQuery(api.users.current);
+  console.log("currentUser", currentUser);
   const links = [
     { to: "/", label: "Smart Polling" },
     { to: "/polls/create", label: "Create" },

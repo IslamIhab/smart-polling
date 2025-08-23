@@ -72,7 +72,7 @@ export default function CreatePollPage() {
 
   useEffect(() => {
     if (currentUser === null) signIn("anonymous");
-  }, [currentUser]);
+  }, [currentUser, signIn]);
 
   function formatTypeLabel(t: QuestionDraft["type"]): string {
     return t

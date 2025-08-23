@@ -24,27 +24,13 @@ export default function SignUpPage() {
     setSubmitting(true);
     setError(null);
     try {
-      await signIn("password", { email, password, flow: "sign-up" });
+      await signIn("password", { email, password, flow: "signUp" });
 
       const redirect = search.get("redirectTo") ?? "/";
       router.push(redirect);
+      router.refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to sign up";
-      setError(message);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const continueAsGuest = async () => {
-    setSubmitting(true);
-    setError(null);
-    try {
-      await signIn("anonymous", { flow: "sign-up" });
-      const redirect = search.get("redirectTo") ?? "/";
-      router.push(redirect);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to continue as guest";
       setError(message);
     } finally {
       setSubmitting(false);
@@ -84,9 +70,6 @@ export default function SignUpPage() {
         {error && <div className="text-destructive text-sm">{error}</div>}
         <Button type="submit" disabled={submitting} className="w-full">
           {submitting ? "Creating account..." : "Sign up"}
-        </Button>
-        <Button type="button" variant="outline" disabled={submitting} className="w-full" onClick={continueAsGuest}>
-          Continue as guest
         </Button>
       </form>
 

@@ -1,10 +1,11 @@
 "use client";
+import { useAuthActions } from "@convex-dev/auth/react";
 import { api } from "@smart-polling/backend/convex/_generated/api";
 import type { Id } from "@smart-polling/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -17,12 +18,18 @@ type params = {
 };
 
 export default function ParticipatePage() {
+  const { signIn } = useAuthActions();
+  const currentUser = useQuery(api.users.current);
   const pollId = useParams<params>().id;
   const poll = useQuery(api.polls.get, pollId ? { pollId } : "skip");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitResponse = useMutation(api.polls.submitResponse);
 
   const [answers, setAnswers] = useState<LocalAnswerMap>({});
+
+  useEffect(() => {
+    if (currentUser === null) signIn("anonymous");
+  }, [currentUser, signIn]);
 
   const isQuestionVisible = (questionIndex: number): boolean => {
     if (!poll) return false;
@@ -85,6 +92,15 @@ export default function ParticipatePage() {
     return (
       <div className="container mx-auto max-w-3xl px-4 py-6">
         <p className="text-red-600">Poll not found.</p>
+      </div>
+    );
+  }
+
+  if (poll.isAnonymousAllowed && (currentUser === null || currentUser?.isAnonymous)) {
+    return (
+      <div className="container mx-auto max-w-3xl px-4 py-6">
+        <p>You must be signed in to participate in this poll.</p>
+        <Link href="/auth/sign-in">Sign in</Link>
       </div>
     );
   }
@@ -165,9 +181,11 @@ export default function ParticipatePage() {
         <Button onClick={handleSubmitAll} disabled={isSubmitting}>
           {isSubmitting ? "Submitting..." : "Submit responses"}
         </Button>
-        <Link className="text-sm underline" href={`/polls/${pollId}/results`}>
-          View results
-        </Link>
+        {!(currentUser === null || currentUser?._id !== poll.createdBy) && (
+          <Link className="text-sm underline" href={`/polls/${pollId}/results`}>
+            View results
+          </Link>
+        )}
       </div>
     </div>
   );

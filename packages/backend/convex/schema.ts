@@ -39,5 +39,6 @@ export default defineSchema({
     response: v.union(v.array(v.string()), v.string()),
   })
     .index("by_poll_id_and_user_id", ["pollId", "userId"])
-    .index("by_poll_question_id", ["pollQuestionId"]),
+    .index("by_poll_question_id", ["pollQuestionId"])
+    .index("by_user", ["userId"]),
 });
