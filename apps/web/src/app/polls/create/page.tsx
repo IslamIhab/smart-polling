@@ -25,8 +25,8 @@ export default function CreatePollPage() {
   const router = useRouter();
   const createPoll = useMutation(api.polls.create);
   const currentUser = useQuery(api.users.current);
-  const [title, setTitle] = useState("Demo Poll");
-  const [description, setDescription] = useState("Autofilled for testing");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
   const [dismissAnonWarning, setDismissAnonWarning] = useState(false);
   const [visibility, setVisibility] = useState<"public" | "private">("public");
   const [allowAnonymous, setAllowAnonymous] = useState(true);
@@ -34,47 +34,7 @@ export default function CreatePollPage() {
   const [startDate, setStartDate] = useState<Date | undefined>();
   const [setExpiration, setSetExpiration] = useState(false);
   const [endDate, setEndDate] = useState<Date | undefined>();
-  const [questions, setQuestions] = useState<QuestionDraft[]>([
-    {
-      type: "single-choice",
-      question: "What is your favorite color?",
-      options: ["Red", "Blue", "Green"],
-      hasReliesOn: false,
-    },
-    {
-      type: "multiple-choice",
-      question: "Which fruits do you like?",
-      options: ["Apple", "Banana", "Orange"],
-      hasReliesOn: true,
-      reliesOn: { questionIndex: 0, condition: "equals:Blue" },
-    },
-    {
-      type: "text",
-      question: "Why do you like that color?",
-      hasReliesOn: true,
-      reliesOn: { questionIndex: 0, condition: "equals:Blue" },
-    },
-    {
-      type: "single-choice",
-      question: "What is your favorite pet?",
-      options: ["Dog", "Cat", "Fish"],
-      hasReliesOn: true,
-      reliesOn: { questionIndex: 1, condition: "equals:Apple" },
-    },
-    {
-      type: "text",
-      question: "Favorite dog breed?",
-      hasReliesOn: true,
-      reliesOn: { questionIndex: 3, condition: "equals:Dog" },
-    },
-    {
-      type: "multiple-choice",
-      question: "Choose your hobbies",
-      options: ["Reading", "Sports", "Music"],
-      hasReliesOn: true,
-      reliesOn: { questionIndex: 2, condition: "contains:blue" },
-    },
-  ]);
+  const [questions, setQuestions] = useState<QuestionDraft[]>([]);
   const titleId = useId();
   const descriptionId = useId();
   const settingsId = useId();
