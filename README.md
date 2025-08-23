@@ -2,6 +2,8 @@
 
 This monorepo implements a smart polling application with conditional questions, anonymous participation, and scheduling. It uses Next.js + Tailwind on the frontend and Convex for the backend and auth.
 
+**Note**: Running the app locally involves multiple services and configuring auth. For easier testing, please use the deployed version.
+
 ## Features
 
 - **TypeScript** – End-to-end types
@@ -78,7 +80,6 @@ Now visit `http://localhost:3000`.
 
 - `bun dev`: Start all apps (Turborepo)
 - `bun build`: Build all apps
-- `bun dev`: Starts all the apps
 - `bun dev:web`: Start the web app only
 - `bun dev:server`: Start the Convex backend only
 - `bun dev:setup`: Configure Convex and run until ready
