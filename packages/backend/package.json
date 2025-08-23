@@ -10,6 +10,7 @@
   "description": "",
   "devDependencies": {
     "@types/node": "^24.3.0",
+    "jose": "^6.0.13",
     "typescript": "^5.9.2"
   },
   "dependencies": {

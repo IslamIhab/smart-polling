@@ -13,7 +13,8 @@
     "dev:native": "turbo -F native dev",
     "dev:web": "turbo -F web dev",
     "dev:server": "turbo -F @smart-polling/backend dev",
-    "dev:setup": "turbo -F @smart-polling/backend dev:setup"
+    "dev:setup": "turbo -F @smart-polling/backend dev:setup",
+    "generate-keys": "bun run --bun packages/backend/generateKeys.mjs"
   },
   "dependencies": {},
   "devDependencies": {
