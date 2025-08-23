@@ -1,13 +1,80 @@
 "use client";
 import { api } from "@smart-polling/backend/convex/_generated/api";
 import { usePaginatedQuery, useQuery } from "convex/react";
+import { Copy, Share2 } from "lucide-react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function MyPollsPage() {
   const currentUser = useQuery(api.users.current);
   const polls = usePaginatedQuery(api.polls.getMyPolls, {}, { initialNumItems: 10 });
+
+  const handleShare = async (url: string, title?: string) => {
+    try {
+      const nav: Navigator | undefined = typeof window !== "undefined" ? window.navigator : undefined;
+      type NavigatorWithShare = Navigator & { share: (data: ShareData) => Promise<void> };
+      const canWebShare = (n: Navigator | undefined): n is NavigatorWithShare => {
+        return Boolean(n && typeof (n as Navigator & Partial<{ share: unknown }>).share === "function");
+      };
+      type NavigatorWithClipboard = Navigator & { clipboard: { writeText: (text: string) => Promise<void> } };
+      const hasClipboard = (n: Navigator | undefined): n is NavigatorWithClipboard => {
+        const candidate = n as (Navigator & { clipboard?: { writeText?: unknown } }) | undefined;
+        return Boolean(candidate && typeof candidate.clipboard?.writeText === "function");
+      };
+
+      const shareData = { title: title ?? "Poll", text: "Participate in this poll", url };
+
+      if (canWebShare(nav)) {
+        await nav.share(shareData);
+        toast.success("Share sheet opened");
+        return;
+      }
+
+      if (hasClipboard(nav)) {
+        const n = nav as NavigatorWithClipboard;
+        await n.clipboard.writeText(url);
+        toast.success("Link copied to clipboard");
+        return;
+      }
+
+      const el = document.createElement("input");
+      el.value = url;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand("copy");
+      document.body.removeChild(el);
+      toast.success("Link copied to clipboard");
+    } catch {
+      toast.error("Unable to share the link");
+    }
+  };
+
+  const handleCopy = async (url: string) => {
+    try {
+      const nav: Navigator | undefined = typeof window !== "undefined" ? window.navigator : undefined;
+      type NavigatorWithClipboard = Navigator & { clipboard: { writeText: (text: string) => Promise<void> } };
+      const hasClipboard = (n: Navigator | undefined): n is NavigatorWithClipboard => {
+        const candidate = n as (Navigator & { clipboard?: { writeText?: unknown } }) | undefined;
+        return Boolean(candidate && typeof candidate.clipboard?.writeText === "function");
+      };
+      if (hasClipboard(nav)) {
+        await nav.clipboard.writeText(url);
+        toast.success("Link copied to clipboard");
+        return;
+      }
+      const el = document.createElement("input");
+      el.value = url;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand("copy");
+      document.body.removeChild(el);
+      toast.success("Link copied to clipboard");
+    } catch {
+      toast.error("Unable to copy the link");
+    }
+  };
 
   if (currentUser === undefined) {
     return (
@@ -40,6 +107,26 @@ export default function MyPollsPage() {
               <Link href={`/polls/${p._id}/results`}>
                 <Button variant="outline">Results</Button>
               </Link>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() =>
+                  handleShare(`${typeof window !== "undefined" ? window.location.origin : ""}/polls/${p._id}`, p.title)
+                }
+              >
+                <Share2 />
+                Share
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() =>
+                  handleCopy(`${typeof window !== "undefined" ? window.location.origin : ""}/polls/${p._id}`)
+                }
+              >
+                <Copy />
+                Copy URL
+              </Button>
             </CardContent>
           </Card>
         ))}

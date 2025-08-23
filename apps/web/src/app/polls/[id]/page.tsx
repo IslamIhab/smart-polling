@@ -3,9 +3,11 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { api } from "@smart-polling/backend/convex/_generated/api";
 import type { Id } from "@smart-polling/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
+import { Copy, Share2 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -81,6 +83,77 @@ export default function ParticipatePage() {
     setIsSubmitting(false);
   };
 
+  const handleShare = async () => {
+    try {
+      const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+      const nav: Navigator | undefined = typeof window !== "undefined" ? window.navigator : undefined;
+      type NavigatorWithShare = Navigator & { share: (data: ShareData) => Promise<void> };
+      const canWebShare = (n: Navigator | undefined): n is NavigatorWithShare => {
+        return Boolean(n && typeof (n as Navigator & Partial<{ share: unknown }>).share === "function");
+      };
+      type NavigatorWithClipboard = Navigator & { clipboard: { writeText: (text: string) => Promise<void> } };
+      const hasClipboard = (n: Navigator | undefined): n is NavigatorWithClipboard => {
+        const candidate = n as (Navigator & { clipboard?: { writeText?: unknown } }) | undefined;
+        return Boolean(candidate && typeof candidate.clipboard?.writeText === "function");
+      };
+      const shareData = {
+        title: poll?.title ?? "Poll",
+        text: "Participate in this poll",
+        url: shareUrl,
+      };
+
+      if (canWebShare(nav)) {
+        await nav.share(shareData);
+        toast.success("Share sheet opened");
+        return;
+      }
+
+      if (hasClipboard(nav)) {
+        const n = nav as NavigatorWithClipboard;
+        await n.clipboard.writeText(shareUrl);
+        toast.success("Link copied to clipboard");
+        return;
+      }
+
+      // Fallback: create a temporary input to copy
+      const el = document.createElement("input");
+      el.value = shareUrl;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand("copy");
+      document.body.removeChild(el);
+      toast.success("Link copied to clipboard");
+    } catch {
+      toast.error("Unable to share the link");
+    }
+  };
+
+  const handleCopy = async () => {
+    try {
+      const url = typeof window !== "undefined" ? window.location.href : "";
+      const nav: Navigator | undefined = typeof window !== "undefined" ? window.navigator : undefined;
+      type NavigatorWithClipboard = Navigator & { clipboard: { writeText: (text: string) => Promise<void> } };
+      const hasClipboard = (n: Navigator | undefined): n is NavigatorWithClipboard => {
+        const candidate = n as (Navigator & { clipboard?: { writeText?: unknown } }) | undefined;
+        return Boolean(candidate && typeof candidate.clipboard?.writeText === "function");
+      };
+      if (hasClipboard(nav)) {
+        await nav.clipboard.writeText(url);
+        toast.success("Link copied to clipboard");
+        return;
+      }
+      const el = document.createElement("input");
+      el.value = url;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand("copy");
+      document.body.removeChild(el);
+      toast.success("Link copied to clipboard");
+    } catch {
+      toast.error("Unable to copy the link");
+    }
+  };
+
   if (poll === undefined) {
     return (
       <div className="container mx-auto max-w-3xl px-4 py-6">
@@ -113,8 +186,22 @@ export default function ParticipatePage() {
   return (
     <div className="container mx-auto max-w-3xl px-4 py-6">
       <div className="mb-6">
-        <h1 className="font-semibold text-2xl">{poll.title}</h1>
-        <p className="text-muted-foreground">{poll.description}</p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="font-semibold text-2xl">{poll.title}</h1>
+            <p className="text-muted-foreground">{poll.description}</p>
+          </div>
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={handleShare} aria-label="Share poll">
+              <Share2 />
+              Share
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={handleCopy} aria-label="Copy poll link">
+              <Copy />
+              Copy URL
+            </Button>
+          </div>
+        </div>
       </div>
 
       {isClosed && (
